@@ -1,0 +1,11 @@
+{
+  "cutoff": 3.031439550019785,
+  "left": 2.792349033300776,
+  "right": 3.2705300667387944,
+  "pooled_training_f1": 0.43988192850114793,
+  "n": 78724,
+  "systems": 42,
+  "folds": 5,
+  "decision": "Low if unrounded three-input regression score is below cutoff",
+  "criterion": "Highest pooled out-of-fold F1 for ratings 1 or 2, midpoint between adjacent distinct scores"
+}

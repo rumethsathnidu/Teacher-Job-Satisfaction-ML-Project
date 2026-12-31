@@ -27,7 +27,7 @@ def read(name):
 
 def verify_notebooks():
     paths = sorted((ROOT / 'notebooks').glob('*.ipynb'))
-    assert len(paths) == 3
+    assert len(paths) == 4
     for i, path in enumerate(paths, 1):
         book = nbformat.read(path, as_version=4)
         nbformat.validate(book)
@@ -45,7 +45,7 @@ def verify_notebooks():
         if i == 3:
             assert '.fit(' not in code and 'joblib.dump' not in code
             assert info['sha256'][:16] in path.read_text(encoding='utf8')
-    print('Three executed notebooks passed validation.')
+    print('Four executed notebooks passed validation.')
 
 
 def check_rounded(y, p, train, name):
@@ -198,6 +198,93 @@ def verify_local(train):
     print('Verified local eligibility, scores, benchmarks and career groups from the workbook.')
 
 
+def verify_followup(raw):
+    folder = ROOT / 'experiments' / 'extra_inputs'
+    def results(name):
+        return pd.read_csv(folder / (name + '.csv'))
+    four = results('comparison')
+    assert len(four) == 8 and four.n.eq(31897).all()
+    np.testing.assert_allclose(four.correct / four.n, four.accuracy)
+    assert four.filter(regex='^predicted_').sum(axis=1).eq(31897).all()
+    assert results('folds').groupby(['method', 'added']).n.sum().eq(78724).all()
+    wt = results('weighted_test')
+    for table in [results('binary_test'), wt]:
+        tp, fp, fn, tn = table.detected, table.false_alarms, table.missed, table.true_negatives
+        assert (tp+fn).eq(2897).all() and (tn+fp).eq(29000).all()
+        assert (tp+fp).equals(table.flagged)
+        np.testing.assert_allclose(tp/(tp+fn), table.recall)
+        np.testing.assert_allclose(tp/(tp+fp), table.precision, equal_nan=True)
+        np.testing.assert_allclose(2*tp/(2*tp+fp+fn), table.f1)
+        np.testing.assert_allclose((tp+tn)/31897, table.accuracy)
+    target = wt[wt.inputs == 5].set_index('method')
+    assert list(target.detected.iloc[:2]) == [2352, 1572]
+    assert list(target.false_alarms.iloc[:2]) == [5796, 1945]
+    cfg = json.loads((MODELS / 'international_binary.json').read_text())
+    fitted = {key:joblib.load(MODELS / ('international_'+key+'.joblib'))
+              for key in ['regression', 'four_class', 'binary']}
+    for clf in fitted.values():
+        assert list(clf.feature_names_in_) == cfg['features']
+    if raw:
+        from experiments.extra_inputs.run import load_responses
+        _, held = load_responses()
+        x = held[cfg['features']]
+        prob = fitted['binary'].predict_proba(x)[:, 1]
+        truth = held.score.to_numpy()
+        for key, cut in cfg['thresholds'].items():
+            assert np.isclose(cut, target.loc[key, 'threshold'])
+            assert ((prob>=cut) & (truth<=2)).sum() == target.loc[key, 'detected']
+            assert ((prob>=cut) & (truth>2)).sum() == target.loc[key, 'false_alarms']
+        for key, method in [('regression','Rounded regression'), ('four_class','Classification')]:
+            pred = fitted[key].predict(x)
+            row = four[(four.method==method)&(four.added=='work_stress+school_enjoyment')].iloc[0]
+            assert (np.rint(pred)==truth).sum() == row.correct
+            if key == 'regression':
+                np.testing.assert_allclose([np.mean(abs(pred-truth)), np.mean((pred-truth)**2)**0.5],
+                                           [row.mae, row.rmse])
+    print('Verified international follow-up models and classification metrics.')
+
+
+def verify_score_cutoff(raw):
+    cfg = json.loads((MODELS / 'score_cutoff.json').read_text())
+    cutoff = cfg['cutoff']
+    assert (cfg['n'], cfg['systems'], cfg['folds']) == (78724, 42, 5)
+    assert np.isclose(cutoff, (cfg['left'] + cfg['right'])/2)
+    profiles = read('profile_scores')
+    assert len(profiles) == 6 and profiles.No.max() < cutoff < profiles.Yes.min()
+    assert (np.rint(profiles[['No','Yes']].to_numpy()) == 3).all()
+    counts = read('score_cutoff').set_index(['sample','rule'])
+    groups = read('career_comparison').set_index(['sample','choose_again'])
+    for sample in ['Western Province','TALIS test']:
+        no, yes = [groups.loc[(sample, a)] for a in ['No','Yes']]
+        tp, fn = no.lower_two, yes.lower_two
+        fp, tn = no.n - tp, yes.n - fn
+        for method in ['Career rule','Training cutoff']:
+            row = counts.loc[(sample, method)]
+            np.testing.assert_array_equal(row[['detected','missed','false_alarms','true_negatives','correct']],
+                                          [tp,fn,fp,tn,tp+tn])
+            assert row.differences_from_career_rule == 0
+            np.testing.assert_allclose(row[['recall','precision','accuracy']],
+                                       [tp/(tp+fn),tp/(tp+fp),(tp+tn)/(no.n+yes.n)])
+        for method in ['Always satisfied','Round then group']:
+            row = counts.loc[(sample,method)]
+            assert row.correct == fp+tn and row.detected == 0
+    results = pd.read_csv(ROOT/'experiments/extra_inputs/comparison.csv')
+    clf = results[results.method=='Classification'].set_index('added')
+    assert clf.loc['none','predicted_3'] == 31897
+    assert clf.loc['none','correct'] == read('talis_confusion').iloc[2,1:].sum() == 18393
+    assert clf.loc['work_stress+school_enjoyment','correct'] - clf.loc['school_enjoyment','correct'] == 27
+    if raw:
+        from experiments.extra_inputs.score_cutoff import select_cutoff
+        data = pd.read_csv(PROCESSED/'talis.csv')
+        train = data[data['sample']=='Training'].reset_index(drop=True)
+        repeat = select_cutoff(train, model)
+        np.testing.assert_allclose([repeat['cutoff'],repeat['pooled_training_f1']],
+                                   [cutoff, cfg['pooled_training_f1']])
+        local = pd.read_csv(PROCESSED/'sri_lanka.csv')
+        np.testing.assert_array_equal(model.predict(local[FIELDS]) < cutoff, local.choose_again.eq('No'))
+    print('Regression cutoff, career rule, majority baseline and enjoyment comparison verified.')
+
+
 def verify_slides():
     folder = ROOT / 'deliverables'
     samples = ['talis','local']
@@ -208,23 +295,31 @@ def verify_slides():
         with ZipFile(folder / f'Teacher_satisfaction.{ext}') as z:
             assert z.testzip() is None
             if ext == 'pptx':
-                for n in range(1,16):
+                for n in range(1,19):
                     note = ET.fromstring(z.read(f'ppt/notesSlides/notesSlide{n}.xml'))
                     text = list(note.itertext())
                     assert 'Sources' in text and 'Notes' in text
                 assert len([a for a in z.namelist() if a.endswith('.xlsx')]) == 3
-                parts = [f'ppt/slides/slide{n}.xml' for n in (13,14,15)]
+                parts = [f'ppt/slides/slide{n}.xml' for n in (16,17,18)]
             else:
                 parts = ['word/document.xml']
             content = ' '.join(v for part in parts for v in ET.fromstring(z.read(part)).itertext())
             assert all(val in content for val in percentages + measures)
-            evidence_parts = (['ppt/slides/slide10.xml','ppt/slides/slide12.xml',
+            evidence_parts = (['ppt/slides/slide10.xml','ppt/slides/slide15.xml',
                                'ppt/notesSlides/notesSlide10.xml'] if ext == 'pptx' else parts)
             evidence = ' '.join(v for part in evidence_parts for v in ET.fromstring(z.read(part)).itertext())
+            checks = ([f'ppt/slides/slide{n}.xml' for n in (11,12,15)] if ext=='pptx' else parts)
+            results = ' '.join(t for part in checks for t in ET.fromstring(z.read(part)).itertext())
+            for number in ['3.0314','78.7%','68.1%','69.31%','69.40%','11.73','13 of 15']:
+                assert number in results, (ext,number)
             for term in ['31.6', '9.4 to 51.9', '10 of 47']:
                 assert term in evidence
-    assert (folder / 'Teacher_satisfaction.pdf').read_bytes().startswith(b'%PDF')
-    print('Report and presentation metrics verified. All 15 slides have notes and sources.')
+            all_parts = [f'ppt/slides/slide{n}.xml' for n in (12,13,14)] if ext == 'pptx' else parts
+            extra = ' '.join(t for part in all_parts for t in ET.fromstring(z.read(part)).itertext())
+            for value in ['69.40%', '69.02%', '81.19%', '28.87%', '54.26%', '44.70%', '5,796', '1,945']:
+                assert value in extra, (ext, value)
+    assert (folder / "Teacher_satisfaction.pdf").read_bytes().startswith(b"%PDF")
+    print('Report and presentation metrics verified. All 18 slides have notes and sources.')
 
 
 if __name__ == '__main__':
@@ -242,5 +337,7 @@ if __name__ == '__main__':
     verify_notebooks()
     if not args.submission:
         verify_local(verify_talis())
+    verify_followup(not args.submission)
     verify_career_evidence()
+    verify_score_cutoff(not args.submission)
     verify_slides()

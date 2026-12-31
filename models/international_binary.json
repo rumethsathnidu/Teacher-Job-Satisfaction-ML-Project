@@ -1,0 +1,18 @@
+{
+  "features": [
+    "experience",
+    "level",
+    "choose_again",
+    "work_stress",
+    "school_enjoyment"
+  ],
+  "target": "1 for ratings 1 or 2, 0 for 3 or 4",
+  "class_weight": "balanced",
+  "thresholds": {
+    "Balanced weights": 0.5,
+    "F1 threshold": 0.7410212704100501,
+    "Recall target": 0.6088953099908666
+  },
+  "comparison": "predict_proba for class 1 >= cutoff",
+  "scope": "Exploratory TALIS comparison only. No Western Province validation."
+}
