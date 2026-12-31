@@ -51,6 +51,19 @@ The notebooks include their results. Read them in order.
 
 The [shared code](src/study.py) and [model settings](models/model.json) explain how the study works. Figures and summary tables are in `results/`.
 
+### Western Province survey data
+
+The [Sri Lankan test dataset](data/processed/sri_lanka.csv) contains the 47 eligible responses from the survey collected by W. B. S. Perera and K. K. G. R. Sathnidu in Western Province, Sri Lanka. The de-identified extract is sorted by the four fields below. Repeated rows represent separate responses.
+
+| Field | Meaning |
+|---|---|
+| `experience` | Years of teaching experience, grouped as up to 5, 6–10 or over 10 |
+| `level` | Primary or secondary school |
+| `choose_again` | Whether the teacher would choose teaching again |
+| `score` | Reported job satisfaction from 1 (very dissatisfied) to 4 (very satisfied) |
+
+To reproduce the local predictions, match the first two fields to [the model predictions](results/tables/profile_scores.csv) and select the `Yes` or `No` column using `choose_again`. The original workbook remains private.
+
 <details>
 <summary>Check the results or rerun the notebooks</summary>
 
