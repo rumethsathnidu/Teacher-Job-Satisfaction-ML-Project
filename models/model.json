@@ -1,0 +1,113 @@
+{
+  "method": "Random forest",
+  "parameters": {
+    "n_estimators": 100,
+    "criterion": "squared_error",
+    "max_depth": 5,
+    "min_samples_leaf": 150,
+    "max_features": 0.8,
+    "random_state": 42,
+    "bootstrap": true,
+    "n_jobs": 1
+  },
+  "features": {
+    "experience": [
+      "Up to 5",
+      "6–10",
+      "Over 10"
+    ],
+    "level": [
+      "Primary",
+      "Secondary"
+    ],
+    "choose_again": [
+      "No",
+      "Yes"
+    ]
+  },
+  "target": "TT4G78J, 1 to 4, expected response",
+  "seed": 42,
+  "sklearn": "1.5.1",
+  "selection": "Lowest mean five-fold RMSE, grouped by education system",
+  "source": "OECD TALIS 2024 combined teacher file 3.2, positive SEN share",
+  "training_rows": 78724,
+  "training_systems": [
+    "ALB",
+    "ARE",
+    "AUS",
+    "AZE",
+    "BGR",
+    "BHR",
+    "BRA",
+    "CAB",
+    "CHL",
+    "COL",
+    "CYP",
+    "CZE",
+    "DNK",
+    "EST",
+    "FRA",
+    "HRV",
+    "HUN",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KAZ",
+    "KOR",
+    "LTU",
+    "LVA",
+    "MAR",
+    "MLT",
+    "MNE",
+    "NLD",
+    "NOR",
+    "NZL",
+    "POL",
+    "PRT",
+    "ROU",
+    "SGP",
+    "SVK",
+    "SVN",
+    "SWE",
+    "USA",
+    "UZB",
+    "XKX",
+    "ZAF"
+  ],
+  "test_systems": [
+    "AUT",
+    "BEL",
+    "CRI",
+    "CSH",
+    "ESP",
+    "FIN",
+    "MKD",
+    "SAU",
+    "SRB",
+    "TUR",
+    "VNM"
+  ],
+  "references": {
+    "mean": 3.1605101366800468,
+    "median": 3.0,
+    "career": {
+      "No": 2.7261507052709724,
+      "Yes": 3.3242496326873296
+    },
+    "background": {
+      "Primary": {
+        "6–10": 3.0720118782479586,
+        "Over 10": 3.0985880908532843,
+        "Up to 5": 3.1146424517593645
+      },
+      "Secondary": {
+        "6–10": 3.147865711894355,
+        "Over 10": 3.1767964997384315,
+        "Up to 5": 3.1858464012866907
+      }
+    }
+  },
+  "sha256": "6d6e59c8f0dc7a3a99d2d771d2d4258b38c27f16709793940da8b0b4e8850aa2",
+  "use": "Survey research only. No individual assessment."
+}
