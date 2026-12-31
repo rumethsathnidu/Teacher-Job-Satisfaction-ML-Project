@@ -5,6 +5,5 @@ __pycache__/
 ~$*
 .retired-*/
 data/raw/
-data/processed/
 docs/ethics*.docx
 *.zip
