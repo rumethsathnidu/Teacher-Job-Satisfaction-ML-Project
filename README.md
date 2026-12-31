@@ -61,9 +61,9 @@ python3 -m pip install -r requirements.txt
 python3 -B verify.py --submission
 ```
 
-A full rerun needs the original files. Keep the survey records private.
+A full rerun needs the original files. Keep the Western Province workbook private.
 
-- Put the [OECD TALIS 2024](https://www.oecd.org/en/data/datasets/talis-2024-database.html) combined teacher file, release 3.2, at `data/raw/talis/ttgintt4.csv`.
+- The [OECD TALIS 2024](https://www.oecd.org/en/data/datasets/talis-2024-database.html) combined teacher file (release 3.2) is tracked with Git LFS. If your clone contains only a pointer at `data/raw/talis/ttgintt4.csv`, install [Git LFS](https://git-lfs.com/) and run `git lfs pull`. You can also download the CSV from the OECD and put it at that path.
 - If authorised, put the original Western Province Excel workbook in `data/raw/sri_lanka/`. It must contain `Sheet0` with two header rows and 63 columns.
 
 For TALIS alone, run notebooks 01 and 02. To rerun both studies with the same Python environment, use the commands below. They update the notebooks, model and results. The report and slides are separate files.

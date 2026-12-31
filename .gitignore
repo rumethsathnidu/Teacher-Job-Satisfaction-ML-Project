@@ -4,6 +4,10 @@ __pycache__/
 .ipynb_checkpoints/
 ~$*
 .retired-*/
-data/raw/
+# Keep raw surveys private except for the TALIS file tracked by Git LFS.
+data/raw/*
+!data/raw/talis/
+data/raw/talis/*
+!data/raw/talis/ttgintt4.csv
 docs/ethics*.docx
 *.zip
